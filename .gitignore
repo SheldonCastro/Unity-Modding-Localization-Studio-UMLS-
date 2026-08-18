@@ -1,0 +1,128 @@
+# UMLS .gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.uv/
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Build artifacts
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.so
+*.dll
+*.exe
+*.app
+*.msi
+
+# Test artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+
+# Packaging
+*.tar.gz
+*.whl
+
+# UMLS Specific
+# Game data (never commit proprietary game files)
+games/
+test_games/
+*_Data/
+*.assets
+*.resS
+*.resource
+*.unity3d
+global-metadata.dat
+GameAssembly.dll
+UnityPlayer.dll
+MonoBleedingEdge/
+Managed/
+il2cpp_data/
+Plugins/
+Resources/
+StreamingAssets/
+UserData/
+*.exe
+
+# Local configuration
+config.local.toml
+secrets.toml
+.env
+.env.local
+
+# Generated documentation
+docs/_build/
+site/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Language server
+*.pyc

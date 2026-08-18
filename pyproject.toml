@@ -1,0 +1,168 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "umls"
+version = "0.1.0-dev"
+description = "Unity Modding & Localization Studio - Internal localization for Unity Mono/IL2CPP games"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = {text = "Proprietary - (c) 2026 shel"}
+authors = [
+    {name = "shel", email = "shel@example.com"}
+]
+maintainers = [
+    {name = "shel", email = "shel@example.com"}
+]
+keywords = [
+    "unity",
+    "localization",
+    "modding",
+    "mono",
+    "il2cpp",
+    "game-dev",
+    "translation"
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Localization",
+    "Topic :: Games/Entertainment",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "License :: Other/Proprietary License",
+]
+dependencies = [
+    "PySide6>=6.6.0",
+    "orjson>=3.9.0",
+    "pyyaml>=6.0",
+    "toml>=0.10.2",
+    "watchdog>=2.19.0",
+    "pythonnet>=3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-qt>=4.2.0",
+    "hypothesis>=6.82.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.11.0",
+    "ruff>=0.3.0",
+    "mypy>=1.5.0",
+    "pyright>=1.1.300",
+    "pre-commit>=3.5.0",
+]
+test = [
+    "pytest>=7.4.0",
+    "pytest-qt>=4.2.0",
+    "hypothesis>=6.82.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.11.0",
+]
+docs = [
+    "sphinx>=7.1.0",
+    "sphinx-rtd-theme>=1.3.0",
+    "myst-parser>=2.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/shel/umls"
+Repository = "https://github.com/shel/umls"
+Issues = "https://github.com/shel/umls/issues"
+Documentation = "https://github.com/shel/umls/docs"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["umls*"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short --strict-markers"
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "ui: UI tests",
+    "e2e: End-to-end tests",
+    "regression: Regression tests",
+    "performance: Performance tests",
+    "slow: Slow tests",
+    "requires_game: Requires game installation",
+    "requires_wine: Requires Wine",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+indent-width = 4
+select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "T20"]
+ignore = ["E501", "B008"]
+per-file-ignores = { "tests/*" = ["S101", "PLR2004"] }
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+implicit_reexport = true
+show_error_codes = true
+pretty = true
+
+[tool.mypy.overrides]
+module = ["PySide6.*", "shiboken6.*", "clr.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["src/umls"]
+omit = ["tests/*", "*/__main__.py", "*/conftest.py"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == \"__main__\":",
+]
+show_missing = true
+precision = 2
+
+[tool.pyright]
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownParameterType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportUntypedBaseClass = false
+reportUntypedClassDecorator = false
+reportUntypedFunctionDecorator = false
+
+[tool.pytest-cov]
+cov = "src/umls"
+
+[tool.sphinx]
+source-dir = "docs"
+build-dir = "docs/_build"
