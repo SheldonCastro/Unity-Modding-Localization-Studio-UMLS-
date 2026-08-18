@@ -1,14 +1,26 @@
 """Tests for database manager."""
 
 from __future__ import annotations
+
 import tempfile
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 
-from umls.database.manager import DatabaseManager, DatabaseConnection, get_db, db_connection, db_transaction
-from umls.domain.models import GameProfile, TranslationRecord, AssetReference, ScriptingBackend, GameProfileStatus, TranslationStatus, ValidationState, TranslationProvenance
+from umls.database.manager import (
+    DatabaseConnection,
+    DatabaseManager,
+)
+from umls.domain.models import (
+    GameProfile,
+    GameProfileStatus,
+    ScriptingBackend,
+    TranslationProvenance,
+    TranslationRecord,
+    TranslationStatus,
+    ValidationState,
+)
 
 
 @pytest.fixture
@@ -16,10 +28,10 @@ def temp_db():
     """Create a temporary database for testing."""
     with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as f:
         db_path = Path(f.name)
-    
+
     db = DatabaseManager(db_path)
     yield db
-    
+
     # Cleanup
     db.close_all()
     db_path.unlink(missing_ok=True)
@@ -76,17 +88,17 @@ def sample_translation_record(sample_game_profile):
 
 class TestDatabaseManager:
     """Tests for DatabaseManager."""
-    
+
     def test_singleton_pattern(self, temp_db):
         """Test that DatabaseManager is a singleton."""
         db1 = DatabaseManager.get_instance(temp_db.db_path)
         db2 = DatabaseManager.get_instance(temp_db.db_path)
         assert db1 is db2
-    
+
     def test_schema_version(self, temp_db):
         """Test schema version is initialized."""
         assert temp_db.get_schema_version() == 1
-    
+
     def test_connection_context_manager(self, temp_db):
         """Test connection context manager works."""
         with temp_db.connection() as conn:
@@ -94,30 +106,30 @@ class TestDatabaseManager:
             result = conn.fetchone("SELECT 1 as test")
             assert result is not None
             assert result['test'] == 1
-    
+
     def test_transaction_context_manager(self, temp_db):
         """Test transaction context manager works."""
         with temp_db.transaction() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS test_table (id INTEGER PRIMARY KEY, value TEXT)")
             conn.execute("INSERT INTO test_table (value) VALUES (?)", ("test",))
-        
+
         with temp_db.connection() as conn:
             result = conn.fetchone("SELECT value FROM test_table WHERE id = 1")
             assert result['value'] == "test"
-    
+
     def test_transaction_rollback_on_error(self, temp_db):
         """Test transaction rolls back on error."""
         with temp_db.transaction() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS test_table2 (id INTEGER PRIMARY KEY, value TEXT)")
             conn.execute("INSERT INTO test_table2 (value) VALUES (?)", ("test1",))
-        
+
         try:
             with temp_db.transaction() as conn:
                 conn.execute("INSERT INTO test_table2 (value) VALUES (?)", ("test2",))
                 raise ValueError("Intentional error")
         except ValueError:
             pass
-        
+
         with temp_db.connection() as conn:
             results = conn.fetchall("SELECT value FROM test_table2")
             assert len(results) == 1
@@ -126,7 +138,7 @@ class TestDatabaseManager:
 
 class TestGameProfileOperations:
     """Tests for game profile database operations."""
-    
+
     def test_insert_and_fetch_game_profile(self, temp_db, sample_game_profile):
         """Test inserting and fetching a game profile."""
         with temp_db.transaction() as conn:
@@ -159,14 +171,14 @@ class TestGameProfileOperations:
                 sample_game_profile.detected_at.isoformat(),
                 sample_game_profile.analyzed_at.isoformat() if sample_game_profile.analyzed_at else None,
             ))
-        
+
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM game_profiles WHERE id = ?", (str(sample_game_profile.id),))
             assert row is not None
             assert row['executable_name'] == "TestGame.exe"
             assert row['unity_version'] == "2021.3.15f1"
             assert row['scripting_backend'] == "Mono"
-    
+
     def test_fetch_all_game_profiles(self, temp_db, sample_game_profile):
         """Test fetching all game profiles."""
         with temp_db.transaction() as conn:
@@ -199,7 +211,7 @@ class TestGameProfileOperations:
                 sample_game_profile.detected_at.isoformat(),
                 sample_game_profile.analyzed_at.isoformat() if sample_game_profile.analyzed_at else None,
             ))
-        
+
         with temp_db.connection() as conn:
             rows = conn.fetchall("SELECT * FROM game_profiles")
             assert len(rows) == 1
@@ -207,7 +219,7 @@ class TestGameProfileOperations:
 
 class TestTranslationRecordOperations:
     """Tests for translation record database operations."""
-    
+
     def test_insert_and_fetch_translation(self, temp_db, sample_game_profile, sample_translation_record):
         """Test inserting and fetching a translation record."""
         # First insert game profile
@@ -241,7 +253,7 @@ class TestTranslationRecordOperations:
                 sample_game_profile.detected_at.isoformat(),
                 sample_game_profile.analyzed_at.isoformat() if sample_game_profile.analyzed_at else None,
             ))
-        
+
         # Insert translation record
         with temp_db.transaction() as conn:
             conn.execute("""
@@ -281,7 +293,7 @@ class TestTranslationRecordOperations:
                 str(sample_translation_record.formatting_tokens),
                 sample_translation_record.placeholder_pattern,
             ))
-        
+
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM translation_records WHERE id = ?", (str(sample_translation_record.id),))
             assert row is not None
@@ -290,7 +302,7 @@ class TestTranslationRecordOperations:
             assert row['translation'] == "Olá, Mundo!"
             assert row['language'] == "pt-BR"
             assert row['status'] == "Translated"
-    
+
     def test_translation_indexes(self, temp_db, sample_game_profile, sample_translation_record):
         """Test that indexes work for common queries."""
         # Insert game profile
@@ -324,7 +336,7 @@ class TestTranslationRecordOperations:
                 sample_game_profile.detected_at.isoformat(),
                 sample_game_profile.analyzed_at.isoformat() if sample_game_profile.analyzed_at else None,
             ))
-        
+
         # Insert translation
         with temp_db.transaction() as conn:
             conn.execute("""
@@ -364,22 +376,22 @@ class TestTranslationRecordOperations:
                 str(sample_translation_record.formatting_tokens),
                 sample_translation_record.placeholder_pattern,
             ))
-        
+
         # Test stable_id index
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM translation_records WHERE stable_id = ?", ("test_game.dialogue.001",))
             assert row is not None
-        
+
         # Test game_id index
         with temp_db.connection() as conn:
             rows = conn.fetchall("SELECT * FROM translation_records WHERE game_id = ?", (str(sample_game_profile.id),))
             assert len(rows) == 1
-        
+
         # Test language index
         with temp_db.connection() as conn:
             rows = conn.fetchall("SELECT * FROM translation_records WHERE language = ?", ("pt-BR",))
             assert len(rows) == 1
-        
+
         # Test status index
         with temp_db.connection() as conn:
             rows = conn.fetchall("SELECT * FROM translation_records WHERE status = ?", ("Translated",))
@@ -388,7 +400,7 @@ class TestTranslationRecordOperations:
 
 class TestAssetReferenceOperations:
     """Tests for asset reference database operations."""
-    
+
     def test_insert_and_fetch_asset(self, temp_db, sample_game_profile):
         """Test inserting and fetching an asset reference."""
         # Insert game profile
@@ -422,7 +434,7 @@ class TestAssetReferenceOperations:
                 sample_game_profile.detected_at.isoformat(),
                 sample_game_profile.analyzed_at.isoformat() if sample_game_profile.analyzed_at else None,
             ))
-        
+
         asset_id = uuid4()
         with temp_db.transaction() as conn:
             conn.execute("""
@@ -448,7 +460,7 @@ class TestAssetReferenceOperations:
                 "2024-01-15T10:30:00",
                 "[]",
             ))
-        
+
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM asset_references WHERE id = ?", (str(asset_id),))
             assert row is not None
@@ -459,7 +471,7 @@ class TestAssetReferenceOperations:
 
 class TestGlossaryOperations:
     """Tests for glossary database operations."""
-    
+
     def test_insert_and_fetch_glossary(self, temp_db):
         """Test inserting and fetching a glossary entry."""
         entry_id = uuid4()
@@ -483,7 +495,7 @@ class TestGlossaryOperations:
                 "2024-01-15T10:30:00",
                 5,
             ))
-        
+
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM glossary_entries WHERE id = ?", (str(entry_id),))
             assert row is not None
@@ -495,7 +507,7 @@ class TestGlossaryOperations:
 
 class TestTranslationMemoryOperations:
     """Tests for translation memory database operations."""
-    
+
     def test_insert_and_fetch_tm(self, temp_db):
         """Test inserting and fetching a translation memory entry."""
         tm_id = uuid4()
@@ -520,7 +532,7 @@ class TestTranslationMemoryOperations:
                 str([str(game_id)]),
                 "Manual",
             ))
-        
+
         with temp_db.connection() as conn:
             row = conn.fetchone("SELECT * FROM translation_memory WHERE id = ?", (str(tm_id),))
             assert row is not None

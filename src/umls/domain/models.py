@@ -4,11 +4,11 @@ These are the fundamental data structures that represent the domain concepts.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Optional
 from uuid import UUID, uuid4
 
 
@@ -68,39 +68,39 @@ class ValidationState(Enum):
 @dataclass(frozen=True)
 class GameProfile:
     """Represents a detected Unity game with its properties."""
-    
+
     id: UUID = field(default_factory=uuid4)
     game_root: Path = field(default_factory=Path)
     executable_name: str = ""
     executable_path: Path = field(default_factory=Path)
-    
+
     # Unity identification
     unity_version: str = ""
     unity_version_confidence: float = 0.0
     scripting_backend: ScriptingBackend = ScriptingBackend.UNKNOWN
-    
+
     # Architecture/Platform
     architecture: str = ""  # x86, x86_64, arm64
     platform: str = ""      # Windows, Linux, macOS
-    
+
     # Paths to key directories/files
-    managed_path: Optional[Path] = None
-    il2cpp_path: Optional[Path] = None
+    managed_path: Path | None = None
+    il2cpp_path: Path | None = None
     asset_paths: list[Path] = field(default_factory=list)
-    streaming_assets_path: Optional[Path] = None
-    
+    streaming_assets_path: Path | None = None
+
     # Existing mod loaders
     existing_loaders: list[str] = field(default_factory=list)
-    
+
     # Evidence and diagnostics
     evidence: dict = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
-    
+
     # Status
     status: GameProfileStatus = GameProfileStatus.DETECTED
     detected_at: datetime = field(default_factory=datetime.now)
-    analyzed_at: Optional[datetime] = None
-    
+    analyzed_at: datetime | None = None
+
     def __post_init__(self):
         # Convert string paths to Path objects
         if isinstance(self.game_root, str):
@@ -120,49 +120,49 @@ class GameProfile:
 @dataclass(frozen=True)
 class TranslationRecord:
     """A single translation entry with full provenance and context."""
-    
+
     # Identity
     id: UUID = field(default_factory=uuid4)
     stable_id: str = ""  # Stable identifier across game versions
-    
+
     # Game context
     game_id: UUID = field(default_factory=uuid4)
     game_version: str = ""
-    
+
     # Source location
     asset_path: str = ""
     object_id: int = 0
     component_type: str = ""
     field_name: str = ""
     source: str = ""
-    
+
     # Translation
     translation: str = ""
     language: str = "pt-BR"
-    
+
     # Context for disambiguation
     context: str = ""
     context_hash: str = ""
-    
+
     # Metadata
     status: TranslationStatus = TranslationStatus.NEW
     validation_state: ValidationState = ValidationState.PENDING
     provenance: TranslationProvenance = TranslationProvenance.MANUAL
-    
+
     # Provenance details
     translator: str = ""
-    translation_memory_id: Optional[UUID] = None
+    translation_memory_id: UUID | None = None
     glossary_entries: list[str] = field(default_factory=list)
-    
+
     # Timestamps
     created_at: datetime = field(default_factory=datetime.now)
     updated_at: datetime = field(default_factory=datetime.now)
-    reviewed_at: Optional[datetime] = None
-    
+    reviewed_at: datetime | None = None
+
     # Update survival
     previous_stable_ids: list[str] = field(default_factory=list)
     migration_notes: str = ""
-    
+
     # Formatting preservation
     formatting_tokens: list[str] = field(default_factory=list)
     placeholder_pattern: str = ""
@@ -171,33 +171,33 @@ class TranslationRecord:
 @dataclass(frozen=True)
 class AssetReference:
     """Reference to a Unity asset containing translatable content."""
-    
+
     id: UUID = field(default_factory=uuid4)
     game_id: UUID = field(default_factory=uuid4)
     file_path: str = ""
     file_type: str = ""  # assets, resS, resource, unity3d, AssetBundle
     asset_type: str = ""  # TextMeshPro, Text, ScriptableObject, MonoBehaviour, etc.
-    
+
     # Content info
     object_count: int = 0
     translatable_count: int = 0
     size_bytes: int = 0
-    
+
     # Metadata
     unity_version: str = ""
     platform: str = ""
     checksum: str = ""
-    
+
     # Status
     indexed: bool = False
-    indexed_at: Optional[datetime] = None
+    indexed_at: datetime | None = None
     extraction_errors: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class GlossaryEntry:
     """A glossary term with translation."""
-    
+
     id: UUID = field(default_factory=uuid4)
     source_term: str = ""
     translation: str = ""
@@ -214,7 +214,7 @@ class GlossaryEntry:
 @dataclass(frozen=True)
 class TranslationMemoryEntry:
     """Translation memory entry for reuse."""
-    
+
     id: UUID = field(default_factory=uuid4)
     source_text: str = ""
     translation: str = ""

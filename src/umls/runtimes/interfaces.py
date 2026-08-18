@@ -4,11 +4,10 @@ These interfaces define the contract that runtime adapters must implement.
 """
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
-from uuid import UUID
 
 from umls.domain.models import GameProfile, ScriptingBackend
 
@@ -30,11 +29,11 @@ class TypeInfo:
     full_name: str
     namespace: str
     name: str
-    is_monoBehaviour: bool = False
-    is_scriptableObject: bool = False
+    is_mono_behaviour: bool = False
+    is_scriptable_object: bool = False
     is_serializable: bool = False
-    fields: list['FieldInfo'] = field(default_factory=list)
-    methods: list['MethodInfo'] = field(default_factory=list)
+    fields: list[FieldInfo] = field(default_factory=list)
+    methods: list[MethodInfo] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -53,7 +52,7 @@ class MethodInfo:
     """Information about a method."""
     name: str
     return_type: str
-    parameters: list['ParameterInfo']
+    parameters: list[ParameterInfo]
     is_public: bool
     is_static: bool
     is_virtual: bool
@@ -82,42 +81,42 @@ class IL2CPPMetadataInfo:
 
 class IRuntimeAdapter(ABC):
     """Base interface for runtime-specific adapters."""
-    
+
     @property
     @abstractmethod
     def scripting_backend(self) -> ScriptingBackend:
         """Returns the scripting backend this adapter handles."""
         pass
-    
+
     @abstractmethod
     def detect(self, game_profile: GameProfile) -> bool:
         """Detect if this runtime adapter can handle the given game."""
         pass
-    
+
     @abstractmethod
     def analyze(self, game_profile: GameProfile) -> GameProfile:
         """Analyze the game and enrich the profile with runtime-specific information."""
         pass
-    
+
     @abstractmethod
     def get_assemblies(self, game_profile: GameProfile) -> list[AssemblyInfo]:
         """Get all managed assemblies for the game."""
         pass
-    
+
     @abstractmethod
     def get_types(self, assembly_path: Path) -> list[TypeInfo]:
         """Get all types in an assembly."""
         pass
-    
+
     @abstractmethod
     def find_localization_candidates(self, game_profile: GameProfile) -> list[TypeInfo]:
         """Find types/fields that are likely to contain localizable text."""
         pass
-    
+
     @abstractmethod
     def validate_installation(self, game_profile: GameProfile) -> tuple[bool, list[str]]:
         """Validate that the runtime environment is properly set up.
-        
+
         Returns:
             Tuple of (is_valid, list_of_issues)
         """
@@ -126,36 +125,36 @@ class IRuntimeAdapter(ABC):
 
 class IMonoRuntimeAdapter(IRuntimeAdapter):
     """Interface for Mono runtime operations."""
-    
+
     @property
     def scripting_backend(self) -> ScriptingBackend:
         return ScriptingBackend.MONO
-    
+
     @abstractmethod
     def get_mono_version(self, game_profile: GameProfile) -> str:
         """Get the Mono runtime version used by the game."""
         pass
-    
+
     @abstractmethod
     def get_managed_directory(self, game_profile: GameProfile) -> Path:
         """Get the path to the Managed directory."""
         pass
-    
+
     @abstractmethod
     def extract_assembly_metadata(self, assembly_path: Path) -> dict:
         """Extract detailed metadata from a managed assembly using Mono.Cecil."""
         pass
-    
+
     @abstractmethod
     def supports_harmony(self, game_profile: GameProfile) -> bool:
         """Check if Harmony runtime patching is supported."""
         pass
-    
+
     @abstractmethod
     def get_bepinex_compatibility(self, game_profile: GameProfile) -> dict:
         """Get BepInEx compatibility information for this game."""
         pass
-    
+
     @abstractmethod
     def get_melonloader_compatibility(self, game_profile: GameProfile) -> dict:
         """Get MelonLoader compatibility information for this game."""
@@ -164,51 +163,51 @@ class IMonoRuntimeAdapter(IRuntimeAdapter):
 
 class IIL2CPPRuntimeAdapter(IRuntimeAdapter):
     """Interface for IL2CPP runtime operations."""
-    
+
     @property
     def scripting_backend(self) -> ScriptingBackend:
         return ScriptingBackend.IL2CPP
-    
+
     @abstractmethod
     def get_game_assembly_path(self, game_profile: GameProfile) -> Path:
         """Get the path to the GameAssembly native binary."""
         pass
-    
+
     @abstractmethod
     def get_metadata_path(self, game_profile: GameProfile) -> Path:
         """Get the path to global-metadata.dat."""
         pass
-    
+
     @abstractmethod
     def get_metadata_info(self, game_profile: GameProfile) -> IL2CPPMetadataInfo:
         """Get information about the IL2CPP metadata."""
         pass
-    
+
     @abstractmethod
     def dump_metadata(self, game_profile: GameProfile, output_dir: Path) -> bool:
         """Dump IL2CPP metadata to pseudo-assemblies for analysis."""
         pass
-    
+
     @abstractmethod
     def get_dummy_assemblies(self, game_profile: GameProfile) -> list[Path]:
         """Get paths to dumped dummy assemblies."""
         pass
-    
+
     @abstractmethod
     def get_il2cpp_version(self, game_profile: GameProfile) -> str:
         """Get the IL2CPP version used by the game."""
         pass
-    
+
     @abstractmethod
     def supports_il2cppinterop(self, game_profile: GameProfile) -> bool:
         """Check if Il2CppInterop is supported for this game."""
         pass
-    
+
     @abstractmethod
     def get_bepinex_il2cpp_compatibility(self, game_profile: GameProfile) -> dict:
         """Get BepInEx IL2CPP compatibility information."""
         pass
-    
+
     @abstractmethod
     def get_melonloader_il2cpp_compatibility(self, game_profile: GameProfile) -> dict:
         """Get MelonLoader IL2CPP compatibility information."""
@@ -217,36 +216,36 @@ class IIL2CPPRuntimeAdapter(IRuntimeAdapter):
 
 class RuntimeAdapterFactory:
     """Factory for creating runtime adapters."""
-    
-    _mono_adapter: Optional[IMonoRuntimeAdapter] = None
-    _il2cpp_adapter: Optional[IIL2CPPRuntimeAdapter] = None
-    
+
+    _mono_adapter: IMonoRuntimeAdapter | None = None
+    _il2cpp_adapter: IIL2CPPRuntimeAdapter | None = None
+
     @classmethod
     def register_mono_adapter(cls, adapter: IMonoRuntimeAdapter) -> None:
         cls._mono_adapter = adapter
-    
+
     @classmethod
     def register_il2cpp_adapter(cls, adapter: IIL2CPPRuntimeAdapter) -> None:
         cls._il2cpp_adapter = adapter
-    
+
     @classmethod
-    def get_mono_adapter(cls) -> Optional[IMonoRuntimeAdapter]:
+    def get_mono_adapter(cls) -> IMonoRuntimeAdapter | None:
         return cls._mono_adapter
-    
+
     @classmethod
-    def get_il2cpp_adapter(cls) -> Optional[IIL2CPPRuntimeAdapter]:
+    def get_il2cpp_adapter(cls) -> IIL2CPPRuntimeAdapter | None:
         return cls._il2cpp_adapter
-    
+
     @classmethod
-    def get_adapter_for_backend(cls, backend: ScriptingBackend) -> Optional[IRuntimeAdapter]:
+    def get_adapter_for_backend(cls, backend: ScriptingBackend) -> IRuntimeAdapter | None:
         if backend == ScriptingBackend.MONO:
             return cls._mono_adapter
         elif backend == ScriptingBackend.IL2CPP:
             return cls._il2cpp_adapter
         return None
-    
+
     @classmethod
-    def detect_and_get_adapter(cls, game_profile: GameProfile) -> Optional[IRuntimeAdapter]:
+    def detect_and_get_adapter(cls, game_profile: GameProfile) -> IRuntimeAdapter | None:
         """Detect the game's scripting backend and return the appropriate adapter."""
         # Try IL2CPP first (more specific detection)
         if cls._il2cpp_adapter and cls._il2cpp_adapter.detect(game_profile):

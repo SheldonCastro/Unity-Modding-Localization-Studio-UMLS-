@@ -130,8 +130,12 @@ implicit_reexport = true
 show_error_codes = true
 pretty = true
 
-[tool.mypy.overrides]
-module = ["PySide6.*", "shiboken6.*", "clr.*"]
+[[tool.mypy.overrides]]
+module = [
+    "PySide6.*",
+    "shiboken6.*",
+    "clr.*",
+]
 ignore_missing_imports = true
 
 [tool.coverage.run]

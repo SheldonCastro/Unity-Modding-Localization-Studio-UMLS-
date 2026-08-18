@@ -1,9 +1,10 @@
 """Configuration management for UMLS."""
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+
 import toml
 
 
@@ -20,7 +21,7 @@ class DatabaseConfig:
 class LoggingConfig:
     """Logging configuration."""
     level: str = "INFO"
-    file_path: Optional[Path] = field(default_factory=lambda: Path("logs/umls.log"))
+    file_path: Path | None = field(default_factory=lambda: Path("logs/umls.log"))
     max_file_size_mb: int = 10
     backup_count: int = 5
     format: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -51,15 +52,15 @@ class GamePathsConfig:
 @dataclass
 class ToolsConfig:
     """External tools configuration."""
-    uabea_path: Optional[Path] = None
-    assetstudio_path: Optional[Path] = None
-    il2cppdumper_path: Optional[Path] = None
-    dnspy_path: Optional[Path] = None
-    ilspy_path: Optional[Path] = None
-    bepinex_path: Optional[Path] = None
-    melonloader_path: Optional[Path] = None
+    uabea_path: Path | None = None
+    assetstudio_path: Path | None = None
+    il2cppdumper_path: Path | None = None
+    dnspy_path: Path | None = None
+    ilspy_path: Path | None = None
+    bepinex_path: Path | None = None
+    melonloader_path: Path | None = None
     use_wine: bool = False
-    wine_prefix: Optional[Path] = None
+    wine_prefix: Path | None = None
 
 
 @dataclass
@@ -88,7 +89,7 @@ class NetworkConfig:
     timeout_seconds: int = 30
     max_retries: int = 3
     user_agent: str = "UMLS/0.1.0"
-    proxy: Optional[str] = None
+    proxy: str | None = None
 
 
 @dataclass
@@ -102,41 +103,42 @@ class UMLSConfig:
     localization: LocalizationConfig = field(default_factory=LocalizationConfig)
     mod_loader: ModLoaderConfig = field(default_factory=ModLoaderConfig)
     network: NetworkConfig = field(default_factory=NetworkConfig)
-    
+
     # Internal
     config_dir: Path = field(default_factory=lambda: Path.home() / ".config" / "umls")
     config_file: Path = field(default_factory=lambda: Path.home() / ".config" / "umls" / "config.toml")
-    
+
     @classmethod
-    def load(cls, config_path: Optional[Path] = None) -> UMLSConfig:
+    def load(cls, config_path: Path | None = None) -> UMLSConfig:
         """Load configuration from file."""
         config = cls()
-        
+
         if config_path is None:
             config_path = config.config_file
-        
+
         if config_path.exists():
             try:
-                with open(config_path, 'r', encoding='utf-8') as f:
+                with open(config_path, encoding='utf-8') as f:
                     data = toml.load(f)
                 config._apply_dict(data)
             except Exception as e:
                 # Log error but continue with defaults
-                print(f"Warning: Failed to load config from {config_path}: {e}")
-        
+                import logging
+                logging.getLogger(__name__).warning("Failed to load config from %s: %s", config_path, e)
+
         return config
-    
-    def save(self, config_path: Optional[Path] = None) -> None:
+
+    def save(self, config_path: Path | None = None) -> None:
         """Save configuration to file."""
         if config_path is None:
             config_path = self.config_file
-        
+
         config_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         data = self._to_dict()
         with open(config_path, 'w', encoding='utf-8') as f:
             toml.dump(data, f)
-    
+
     def _to_dict(self) -> dict:  # type: ignore[return-value]
         """Convert config to dictionary for serialization."""
         def convert(obj):
@@ -144,7 +146,7 @@ class UMLSConfig:
                 return str(obj)
             elif hasattr(obj, '__dataclass_fields__'):
                 result = {}
-                for field_name, field_def in obj.__dataclass_fields__.items():
+                for field_name, _field_def in obj.__dataclass_fields__.items():
                     value = getattr(obj, field_name)
                     # Skip internal fields
                     if field_name in ('config_dir', 'config_file'):
@@ -157,9 +159,9 @@ class UMLSConfig:
                 return {k: convert(v) for k, v in obj.items()}
             else:
                 return obj
-        
+
         return convert(self)
-    
+
     def _apply_dict(self, data: dict) -> None:
         """Apply dictionary values to config."""
         def set_nested(obj, path: str, value):
@@ -167,7 +169,7 @@ class UMLSConfig:
             for part in parts[:-1]:
                 obj = getattr(obj, part)
             setattr(obj, parts[-1], value)
-        
+
         for key, value in data.items():
             if isinstance(value, dict):
                 for sub_key, sub_value in value.items():
@@ -189,7 +191,7 @@ class UMLSConfig:
 
 
 # Global config instance
-_config: Optional[UMLSConfig] = None
+_config: UMLSConfig | None = None
 
 
 def get_config() -> UMLSConfig:
